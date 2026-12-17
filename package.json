@@ -1,0 +1,66 @@
+{
+  "name": "github-account-switcher",
+  "displayName": "GitHub CLI Account Switcher",
+  "description": "View and switch GitHub CLI accounts from the status bar and activity bar.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other"],
+  "extensionKind": ["ui"],
+  "main": "./src/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "githubAccountSwitcher",
+          "title": "GitHub CLI Accounts",
+          "icon": "media/accounts.svg"
+        }
+      ]
+    },
+    "views": {
+      "githubAccountSwitcher": [
+        {
+          "id": "githubAccountSwitcher.accounts",
+          "name": "GitHub CLI Accounts"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "githubAccountSwitcher.select",
+        "title": "GitHub CLI Accounts: Switch Account"
+      },
+      {
+        "command": "githubAccountSwitcher.add",
+        "title": "GitHub CLI Accounts: Add Account",
+        "icon": "$(add)"
+      },
+      {
+        "command": "githubAccountSwitcher.refresh",
+        "title": "GitHub CLI Accounts: Refresh",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "githubAccountSwitcher.add",
+          "when": "view == githubAccountSwitcher.accounts",
+          "group": "navigation"
+        },
+        {
+          "command": "githubAccountSwitcher.refresh",
+          "when": "view == githubAccountSwitcher.accounts",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
