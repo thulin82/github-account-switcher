@@ -3,6 +3,7 @@
   "displayName": "GitHub CLI Account Switcher",
   "description": "View and switch GitHub CLI accounts from the status bar and activity bar.",
   "version": "0.1.0",
+  "license": "MIT",
   "publisher": "local",
   "engines": {
     "vscode": "^1.85.0"
