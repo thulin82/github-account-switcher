@@ -21,7 +21,7 @@ The view refreshes on window focus, every minute, after sign-in, and on demand. 
 
 ## Development
 
-Install Node.js 22.13 or newer and run `npm ci`, then run `npm run lint`, `npm test`,
+Install Node.js 26 and run `npm ci`, then run `npm run lint`, `npm test`,
 and `npm run package` for the same checks used on pull requests. The last
 command creates a VSIX package locally; it does not publish the extension.
 

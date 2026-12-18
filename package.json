@@ -68,7 +68,7 @@
   "scripts": {
     "lint": "eslint src test",
     "test": "node --test",
-    "package": "vsce package --no-dependencies --out github-account-switcher.vsix"
+    "package": "vsce package --no-dependencies --ignoreFile .gitignore --out github-account-switcher.vsix"
   },
   "devDependencies": {
     "@vscode/vsce": "^4.1.1",

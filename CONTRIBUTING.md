@@ -6,7 +6,7 @@ or proposing a feature. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Development
 
-1. Install Node.js 22.13 or newer, VS Code, and a recent [GitHub CLI](https://cli.github.com/).
+1. Install Node.js 26, VS Code, and a recent [GitHub CLI](https://cli.github.com/).
 2. Clone the repository and open it in VS Code.
 3. Run `npm ci` to install the development tools.
 4. Press **F5** to launch an Extension Development Host.
