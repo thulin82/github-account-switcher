@@ -5,6 +5,10 @@
   "version": "0.1.0",
   "license": "MIT",
   "publisher": "local",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thulin82/github-account-switcher.git"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -62,6 +66,12 @@
     }
   },
   "scripts": {
-    "test": "node --test"
+    "lint": "eslint src test",
+    "test": "node --test",
+    "package": "vsce package --no-dependencies --ignoreFile .gitignore --out github-account-switcher.vsix"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^4.1.1",
+    "eslint": "^10.17.0"
   }
 }
