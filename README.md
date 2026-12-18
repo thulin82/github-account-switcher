@@ -26,6 +26,7 @@ and `npm run package` for the same checks used on pull requests. The last
 command creates a VSIX package locally; it does not publish the extension.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines, the
+[release process](RELEASE.md) for versioning and distribution, the
 [Code of Conduct](CODE_OF_CONDUCT.md) for community expectations, and
 [SECURITY.md](SECURITY.md) for vulnerability reporting. This project is
 licensed under the [MIT License](LICENSE).

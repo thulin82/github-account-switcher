@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag (for example, v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate and check out tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Expected a stable version tag such as v0.1.0."
+            exit 1
+          fi
+          git show-ref --verify --quiet "refs/tags/$TAG" || {
+            echo "Tag $TAG does not exist."
+            exit 1
+          }
+          git merge-base --is-ancestor "refs/tags/$TAG" HEAD || {
+            echo "Tag $TAG must point to a commit on main."
+            exit 1
+          }
+          git checkout --detach "refs/tags/$TAG"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+      - name: Validate versions
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          node -e '
+            const pkg = require("./package.json");
+            const lock = require("./package-lock.json");
+            const expected = process.env.TAG.slice(1);
+            if (pkg.version !== expected || lock.version !== expected || lock.packages[""].version !== expected) {
+              console.error("Tag, package.json, and package-lock.json versions must match.");
+              process.exit(1);
+            }
+          '
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run package
+      - name: Validate VSIX
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          unzip -t github-account-switcher.vsix
+          unzip -p github-account-switcher.vsix extension/package.json | node -e '
+            let input = "";
+            process.stdin.on("data", chunk => input += chunk);
+            process.stdin.on("end", () => {
+              const pkg = JSON.parse(input);
+              if (pkg.name !== "github-account-switcher" || pkg.version !== process.env.TAG.slice(1)) {
+                console.error("VSIX manifest does not match the release.");
+                process.exitCode = 1;
+              }
+            });
+          '
+          mv github-account-switcher.vsix "github-account-switcher-$TAG.vsix"
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release create "$TAG" "github-account-switcher-$TAG.vsix" \
+            --verify-tag --draft --generate-notes --title "$TAG"
