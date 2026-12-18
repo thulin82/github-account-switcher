@@ -1,0 +1,7 @@
+.github/**
+.vscode/**
+test/**
+.gitignore
+eslint.config.js
+package-lock.json
+*.vsix
