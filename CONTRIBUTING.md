@@ -21,5 +21,4 @@ behavior changes, run `npm test`, and describe the checks you performed.
 Keep changes focused and avoid including credentials, tokens, or private data.
 Use the pull request template to help reviewers understand the change.
 
-For vulnerabilities, use the private reporting process in
-[SECURITY.md](SECURITY.md), not a public issue or pull request.
+For vulnerabilities, see [SECURITY.md](SECURITY.md).

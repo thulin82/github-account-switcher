@@ -23,4 +23,4 @@ Describe the problem and what you expected to happen.
 ## Additional context
 
 Include relevant logs or screenshots, but remove credentials and private data.
-Report security vulnerabilities privately using the process in SECURITY.md.
+For security vulnerabilities, see SECURITY.md.

@@ -25,5 +25,5 @@ Run `npm test` for the dependency-free Node.js tests.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines, the
 [Code of Conduct](CODE_OF_CONDUCT.md) for community expectations, and
-[SECURITY.md](SECURITY.md) for private vulnerability reporting. This project is
+[SECURITY.md](SECURITY.md) for vulnerability reporting. This project is
 licensed under the [MIT License](LICENSE).

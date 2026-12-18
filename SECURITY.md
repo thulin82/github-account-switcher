@@ -2,14 +2,12 @@
 
 ## Reporting a vulnerability
 
-Please do not report security vulnerabilities in public issues or pull requests.
-Instead, use [GitHub's private vulnerability reporting](https://github.com/thulin82/github-account-switcher/security/advisories/new)
-to contact the maintainers.
+To report a vulnerability or ask a security question, contact the
+[repository owner through their GitHub profile](https://github.com/thulin82).
 
 Include a description of the problem, steps to reproduce it, the affected
 version or commit, and any relevant impact. Do not include real credentials or
-other secrets. Maintainers will review the report and coordinate any
-disclosure or fix privately.
+other secrets.
 
 ## Supported versions
 

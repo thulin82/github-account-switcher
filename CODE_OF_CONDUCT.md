@@ -8,7 +8,8 @@ Harassment, discrimination, threats, unwanted sexual attention, and sharing
 someone's private information without their permission are not acceptable.
 These expectations apply in project spaces and when representing the project.
 
-To report a concern privately, email [macky_b@hotmail.com](mailto:macky_b@hotmail.com).
-Please include enough context for the maintainers to understand what happened.
-Maintainers will handle reports discreetly, review them, and take appropriate
-action, which may include removing content or restricting participation.
+To report a concern, contact the [repository owner through their GitHub profile](https://github.com/thulin82).
+Please include enough context for the maintainers to understand what happened,
+and do not share private information publicly. Maintainers will review reports
+and take appropriate action, which may include removing content or restricting
+participation.
