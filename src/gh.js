@@ -89,6 +89,13 @@ async function switchAccount(login) {
   await runGh(['auth', 'switch', '--hostname', HOST, '--user', login]);
 }
 
+async function removeAccount(login, run = runGh) {
+  if (typeof login !== 'string' || !LOGIN_PATTERN.test(login)) {
+    throw new Error('The account name returned by GitHub CLI is invalid.');
+  }
+  await run(['auth', 'logout', '--hostname', HOST, '--user', login]);
+}
+
 function addAccount(token, start = spawn) {
   if (typeof token !== 'string' || !token || /[\r\n]/.test(token)) {
     return Promise.reject(new Error('VS Code did not provide a valid GitHub credential.'));
@@ -116,4 +123,4 @@ function addAccount(token, start = spawn) {
   });
 }
 
-module.exports = { addAccount, getAccounts, hasEnvironmentOverride, parseStatus, switchAccount };
+module.exports = { addAccount, getAccounts, hasEnvironmentOverride, parseStatus, removeAccount, switchAccount };

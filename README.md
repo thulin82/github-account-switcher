@@ -8,6 +8,7 @@ A VS Code extension that shows the active **GitHub CLI** account in the status b
 2. Open this folder in VS Code and press **F5** to launch an Extension Development Host. The extension has no npm dependencies.
 3. Open **GitHub CLI Accounts** in the Activity Bar. Use **+** to add an account with VS Code's GitHub sign-in. Follow the VS Code and browser prompts, and choose the intended GitHub account in your browser.
 4. Click an inactive account to switch it. The status bar shows the active account and opens an account picker when clicked.
+5. To remove an account from GitHub CLI, use the trash icon on its row and confirm. Removing the active account may cause GitHub CLI to select another saved account.
 
 The view refreshes on window focus, every minute, after sign-in, and on demand. A status check contacts GitHub for each account and reports authentication problems. The extension requests `--no-refresh` where supported; older versions do not support this option. If the CLI does not provide the active account's name, the extension requests the authenticated user profile; GitHub CLI may refresh credentials for that request.
 
@@ -15,7 +16,8 @@ The view refreshes on window focus, every minute, after sign-in, and on demand. 
 
 - Sign-in uses VS Code's GitHub authentication provider and requests `repo`, `read:org`, and `gist`, the minimum scopes required by GitHub CLI. The extension passes the resulting token to `gh` over standard input, not a command line or terminal, and does not save or log it itself. VS Code and GitHub CLI each store the credential; GitHub CLI normally uses the operating system credential store, but can fall back to plaintext if secure storage is unavailable. The extension warns before sign-in.
 - Switching changes the active `gh` account for **github.com** in the GitHub CLI configuration used by VS Code. Other processes sharing that configuration may be affected. It does not sign out or delete any account.
-- If `GH_TOKEN` or `GITHUB_TOKEN` is present in VS Code's environment, it takes precedence over stored GitHub CLI accounts. The extension reports the override and prevents switching. Remove the variable from the environment and restart VS Code to use stored accounts.
+- Removing an account removes its local GitHub CLI authentication only; it does not revoke the token or remove the VS Code authentication session. Other saved GitHub CLI accounts are not removed.
+- If `GH_TOKEN` or `GITHUB_TOKEN` is present in VS Code's environment, it takes precedence over stored GitHub CLI accounts. The extension reports the override and prevents switching, adding, or removing accounts. Remove the variable from the environment and restart VS Code to use stored accounts.
 - Signing in adds a VS Code GitHub authentication session. Switching an account does **not** switch VS Code's GitHub authentication provider, Copilot, browser sessions, Git commit author, or other credential helpers. Git operations may use a different credential or SSH key depending on Git configuration.
 - The extension runs on the VS Code UI host. In remote windows, its `gh` configuration and environment can differ from those in a remote terminal. The extension currently supports github.com only.
 
