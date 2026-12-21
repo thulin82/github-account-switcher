@@ -1,8 +1,14 @@
-'use strict';
+import type * as vscode from 'vscode';
+import type { ExtensionState, GhApi, Refresh } from './types';
 
-function createRefresher(gh, state, changes, render) {
-  let refreshPromise;
-  return async function refresh(force = false) {
+export function createRefresher(
+  gh: GhApi,
+  state: ExtensionState,
+  changes: vscode.EventEmitter<void>,
+  render: () => void
+): Refresh {
+  let refreshPromise: Promise<void> | undefined;
+  return async function refresh(force = false): Promise<void> {
     if (refreshPromise) {
       await refreshPromise;
       if (!force) return;
@@ -14,7 +20,7 @@ function createRefresher(gh, state, changes, render) {
         state.accounts = await gh.getAccounts();
         state.error = undefined;
       } catch (error) {
-        state.error = error.message;
+        state.error = error instanceof Error ? error.message : String(error);
       } finally {
         state.loading = false;
         refreshPromise = undefined;
@@ -24,5 +30,3 @@ function createRefresher(gh, state, changes, render) {
     return refreshPromise;
   };
 }
-
-module.exports = { createRefresher };

@@ -1,9 +1,8 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { EventEmitter } = require('node:events');
-const { addAccount, getAccounts, parseStatus, hasEnvironmentOverride, removeAccount, switchAccount } = require('../src/gh');
+import { EventEmitter } from 'node:events';
+import { spawn } from 'node:child_process';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addAccount, getAccounts, parseStatus, hasEnvironmentOverride, removeAccount, switchAccount } from '../src/gh';
 
 test('parses only github.com account metadata and excludes credentials', () => {
   const accounts = parseStatus(JSON.stringify({
@@ -29,10 +28,17 @@ test('handles no accounts and rejects invalid output', () => {
 });
 
 test('recognizes active environment token overrides', () => {
-  assert.equal(hasEnvironmentOverride([{ active: true, tokenSource: 'GH_TOKEN' }]), true);
-  assert.equal(hasEnvironmentOverride([{ active: true, tokenSource: 'GITHUB_TOKEN' }]), true);
-  assert.equal(hasEnvironmentOverride([{ active: false, tokenSource: 'GH_TOKEN' }]), false);
-  assert.equal(hasEnvironmentOverride([{ active: true, tokenSource: 'keyring' }]), false);
+  const cases = [
+    { tokenSource: 'GH_TOKEN', active: true, expected: true },
+    { tokenSource: 'GITHUB_TOKEN', active: true, expected: true },
+    { tokenSource: 'GH_TOKEN', active: false, expected: false },
+    { tokenSource: 'keyring', active: true, expected: false }
+  ];
+  for (const { tokenSource, active, expected } of cases) {
+    assert.equal(hasEnvironmentOverride([
+      { login: 'alice', state: 'success', active, tokenSource }
+    ]), expected);
+  }
 });
 
 test('resolves an authenticated legacy keyring account without a stored login', async () => {
@@ -65,7 +71,7 @@ test('falls back to older status syntax only when no-refresh is unsupported', as
   const accounts = await getAccounts(async args => {
     calls.push(args);
     if (args.includes('--no-refresh')) {
-      const error = new Error('unsupported');
+      const error = new Error('unsupported') as Error & {code?: string};
       error.code = 'UNSUPPORTED_NO_REFRESH';
       throw error;
     }
@@ -78,27 +84,33 @@ test('falls back to older status syntax only when no-refresh is unsupported', as
 });
 
 test('sends credential through stdin, not command line, and reports errors', async () => {
-  let command;
-  let input;
-  const start = (executable, args, options) => {
+  let command: {executable: string; args: string[]; options: unknown} | undefined;
+  let input: string | undefined;
+  const start = (executable: string, args: string[], options: unknown) => {
     command = { executable, args, options };
-    const child = new EventEmitter();
-    child.stdin = new EventEmitter();
-    child.stdin.end = value => { input = value; process.nextTick(() => child.emit('close', 0)); };
+    const child = new EventEmitter() as EventEmitter & {
+      stdin: EventEmitter & {end(value: string): void};
+    };
+    child.stdin = Object.assign(new EventEmitter(), {
+      end: (value: string) => { input = value; process.nextTick(() => child.emit('close', 0)); }
+    });
     return child;
   };
-  await addAccount('test-credential', start);
+  await addAccount('test-credential', start as unknown as typeof spawn);
   assert.equal(input, 'test-credential');
   assert.equal(command.executable, 'gh');
   assert.deepEqual(command.args, ['auth', 'login', '--hostname', 'github.com', '--with-token']);
   assert.ok(!JSON.stringify(command).includes('test-credential'));
-  await assert.rejects(addAccount('bad\ncredential', start), /valid GitHub credential/);
-  await assert.rejects(addAccount('test-credential', () => {
-    const child = new EventEmitter();
-    child.stdin = new EventEmitter();
-    child.stdin.end = () => process.nextTick(() => child.emit('close', 1));
+  await assert.rejects(addAccount('bad\ncredential', start as unknown as typeof spawn), /valid GitHub credential/);
+  await assert.rejects(addAccount('test-credential', (() => {
+    const child = new EventEmitter() as EventEmitter & {
+      stdin: EventEmitter & {end(): void};
+    };
+    child.stdin = Object.assign(new EventEmitter(), {
+      end: () => process.nextTick(() => child.emit('close', 1))
+    });
     return child;
-  }), /could not save/);
+  }) as unknown as typeof spawn), /could not save/);
 });
 
 test('rejects invalid account names without invoking gh', async () => {

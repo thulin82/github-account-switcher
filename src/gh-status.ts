@@ -1,11 +1,13 @@
-'use strict';
-
-const { runGh } = require('./gh-command');
+import { runGh, type GhResult } from './gh-command';
+import type { Account } from './types';
 
 const HOST = 'github.com';
 const LOGIN_PATTERN = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
 
-async function getAccounts(run = runGh) {
+type RunGh = (args: string[]) => Promise<GhResult>;
+
+
+export async function getAccounts(run: RunGh = runGh): Promise<Account[]> {
   const { stdout } = await readStatus(run);
   const accounts = parseStatus(stdout);
   const active = accounts.find(account => account.active && !account.login && account.state === 'success');
@@ -13,16 +15,16 @@ async function getAccounts(run = runGh) {
   return accounts;
 }
 
-async function readStatus(run) {
+async function readStatus(run: RunGh): Promise<GhResult> {
   try {
     return await run(['auth', 'status', '--hostname', HOST, '--json', 'hosts', '--no-refresh']);
   } catch (error) {
-    if (error.code !== 'UNSUPPORTED_NO_REFRESH') throw error;
+    if ((error as NodeJS.ErrnoException).code !== 'UNSUPPORTED_NO_REFRESH') throw error;
     return run(['auth', 'status', '--hostname', HOST, '--json', 'hosts']);
   }
 }
 
-async function resolveActiveLogin(account, run) {
+async function resolveActiveLogin(account: Account, run: RunGh): Promise<void> {
   const result = await run(['api', '--hostname', HOST, 'user', '--jq', '.login']);
   const login = result.stdout.trim();
   if (!LOGIN_PATTERN.test(login)) {
@@ -31,7 +33,7 @@ async function resolveActiveLogin(account, run) {
   account.login = login;
 }
 
-function parseStatus(output) {
+export function parseStatus(output: string): Account[] {
   const data = parseJson(output);
   if (!isObject(data) || !isObject(data.hosts)) {
     throw new Error('GitHub CLI returned an unexpected status response. Update gh and try again.');
@@ -43,7 +45,7 @@ function parseStatus(output) {
   return entries.map(({ login, active, state, tokenSource }) => ({ login, active, state, tokenSource }));
 }
 
-function parseJson(output) {
+function parseJson(output: string): unknown {
   try {
     return JSON.parse(output);
   } catch {
@@ -51,12 +53,12 @@ function parseJson(output) {
   }
 }
 
-function isObject(value) {
+function isObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-function validEntry(entry) {
-  if (!entry) return false;
+function validEntry(entry: unknown): entry is Account {
+  if (!isObject(entry)) return false;
   return [
     typeof entry.login === 'string',
     typeof entry.active === 'boolean',
@@ -64,5 +66,3 @@ function validEntry(entry) {
     typeof entry.tokenSource === 'string'
   ].every(Boolean);
 }
-
-module.exports = { getAccounts, parseStatus };

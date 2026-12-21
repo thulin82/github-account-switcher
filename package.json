@@ -12,10 +12,16 @@
   "engines": {
     "vscode": "^1.85.0"
   },
-  "categories": ["Other"],
-  "extensionKind": ["ui"],
-  "main": "./src/extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [
@@ -78,14 +84,19 @@
     }
   },
   "scripts": {
+    "build": "tsc -p tsconfig.json",
     "lint": "eslint src test",
-    "test": "node --test",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-test/test",
     "ratchet": "code-ratchet",
-    "package": "vsce package --no-dependencies --ignoreFile .gitignore --out github-account-switcher.vsix"
+    "package": "npm run build && vsce package --no-dependencies --ignoreFile .vscodeignore --out github-account-switcher.vsix"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/vscode": "1.85.0",
     "@vscode/vsce": "^4.1.1",
     "code-ratchet": "^0.6.0",
-    "eslint": "^10.17.0"
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
   }
 }

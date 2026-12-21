@@ -1,6 +1,14 @@
-'use strict';
+import type * as vscode from 'vscode';
+import type { ExtensionState, GhApi } from './types';
 
-function renderStatus({ gh, state, status, changes }) {
+export interface StatusRenderOptions {
+  gh: GhApi;
+  state: ExtensionState;
+  status: vscode.StatusBarItem;
+  changes: vscode.EventEmitter<void>;
+}
+
+export function renderStatus({ gh, state, status, changes }: StatusRenderOptions): void {
   const active = state.accounts.find(account => account.active);
   if (state.error) {
     status.text = '$(warning) GitHub CLI';
@@ -17,5 +25,3 @@ function renderStatus({ gh, state, status, changes }) {
   status.show();
   changes.fire();
 }
-
-module.exports = { renderStatus };

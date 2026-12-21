@@ -1,8 +1,6 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { createHarness } = require('./extension-fixture');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHarness } from './extension-fixture';
 
 test('switches accounts and blocks switching when an environment token overrides gh', async t => {
   const { commands, getProvider, messages, state, status } = createHarness(t);
@@ -43,7 +41,7 @@ test('confirms removals, rechecks accounts, and reports logout failures', async 
   state.accounts[0].active = false;
   state.accounts[1].active = true;
   await commands.get('githubAccountSwitcher.refresh')();
-  let bob = getProvider().getChildren().find(item => item.label === 'bob');
+  const bob = getProvider().getChildren().find(item => item.label === 'bob');
   await commands.get('githubAccountSwitcher.remove')(bob);
   assert.deepEqual(state.removed, []);
   assert.ok(messages.some(message => message.includes('active account') && message.includes('github.com')));
