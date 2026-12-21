@@ -2,7 +2,7 @@
   "name": "github-account-switcher",
   "displayName": "GitHub CLI Account Switcher",
   "description": "View and switch GitHub CLI accounts from the status bar and activity bar.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "publisher": "local",
   "repository": {
