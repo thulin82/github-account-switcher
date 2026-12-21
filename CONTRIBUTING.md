@@ -16,10 +16,18 @@ or proposing a feature. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
    npm run lint
    npm test
    npm run package
+   npm run ratchet
    ```
 
    The packaging check creates `github-account-switcher.vsix` in the project
-   root. It does not publish the extension.
+   root. It does not publish the extension. The code-ratchet check compares
+   changed JavaScript files against their scores at the merge base with
+   `origin/main`; fetch that branch and its history before running it. It fails
+   if a file's score decreases or a new file scores below 10. Run
+   `npm run ratchet -- --list` to see existing findings, and consult the
+   [code-ratchet documentation](https://github.com/johanpearson/code-ratchet)
+   for interpreting or explicitly accepting findings. Pull requests show
+   findings as annotations in the code-ratchet check.
 
 See the [README](README.md) for setup, authentication behavior, and security
 considerations. The extension has no runtime npm dependencies.
