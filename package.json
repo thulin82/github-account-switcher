@@ -80,10 +80,12 @@
   "scripts": {
     "lint": "eslint src test",
     "test": "node --test",
+    "ratchet": "code-ratchet",
     "package": "vsce package --no-dependencies --ignoreFile .gitignore --out github-account-switcher.vsix"
   },
   "devDependencies": {
     "@vscode/vsce": "^4.1.1",
+    "code-ratchet": "^0.6.0",
     "eslint": "^10.17.0"
   }
 }
