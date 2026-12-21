@@ -45,12 +45,24 @@
         "icon": "$(add)"
       },
       {
+        "command": "githubAccountSwitcher.remove",
+        "title": "GitHub CLI Accounts: Remove Account",
+        "icon": "$(trash)"
+      },
+      {
         "command": "githubAccountSwitcher.refresh",
         "title": "GitHub CLI Accounts: Refresh",
         "icon": "$(refresh)"
       }
     ],
     "menus": {
+      "view/item/context": [
+        {
+          "command": "githubAccountSwitcher.remove",
+          "when": "view == githubAccountSwitcher.accounts && viewItem == account",
+          "group": "inline"
+        }
+      ],
       "view/title": [
         {
           "command": "githubAccountSwitcher.add",

@@ -103,6 +103,10 @@ function activate(context) {
       }
       return state.accounts.map(account => {
         const item = new vscode.TreeItem(account.login || 'Unknown account');
+          if (account.login) {
+            item.contextValue = 'account';
+            item.account = account;
+          }
         item.description = [account.active ? 'Active' : '', account.state !== 'success' ? account.state : ''].filter(Boolean).join(' · ');
         item.iconPath = new vscode.ThemeIcon(account.active ? 'pass-filled' : 'account');
         item.tooltip = account.active && gh.hasEnvironmentOverride(state.accounts)
@@ -179,12 +183,66 @@ function activate(context) {
     }
   }
 
+  async function removeAccount(item) {
+    if (switching || !item || !item.account || !item.account.login) return;
+    switching = true;
+    try {
+      await refresh();
+      if (state.error) {
+        void vscode.window.showErrorMessage(state.error);
+        return;
+      }
+      if (gh.hasEnvironmentOverride(state.accounts)) {
+        void vscode.window.showWarningMessage('GH_TOKEN or GITHUB_TOKEN overrides GitHub CLI authentication. Remove it from the VS Code environment and restart VS Code before removing an account.');
+        return;
+      }
+      const current = state.accounts.find(account => account.login === item.account.login);
+      if (!current) {
+        void vscode.window.showWarningMessage('That account is no longer available. Refresh and try again.');
+        return;
+      }
+      const activeNotice = current.active
+        ? ' This is the active account; GitHub CLI may select another saved account.'
+        : '';
+      const choice = await vscode.window.showWarningMessage(
+        `Remove ${current.login} from GitHub CLI on github.com?${activeNotice} This removes local authentication only; it does not revoke the token or sign out of VS Code.`,
+        { modal: true },
+        'Remove'
+      );
+      if (choice !== 'Remove') return;
+      await refresh();
+      if (state.error) {
+        void vscode.window.showErrorMessage(state.error);
+        return;
+      }
+      const confirmed = state.accounts.find(account => account.login === current.login);
+      if (gh.hasEnvironmentOverride(state.accounts) || !confirmed || confirmed.active !== current.active) {
+        void vscode.window.showWarningMessage('GitHub CLI accounts changed. Review the account list and try again.');
+        return;
+      }
+      try {
+        await gh.removeAccount(confirmed.login);
+      } catch (error) {
+        void vscode.window.showErrorMessage(`Could not remove ${confirmed.login} from GitHub CLI. ${error.message}`);
+      } finally {
+        if (refreshPromise) await refreshPromise;
+        await refresh();
+      }
+      if (state.error) {
+        void vscode.window.showWarningMessage(`The account list could not be refreshed: ${state.error}`);
+      }
+    } finally {
+      switching = false;
+    }
+  }
+
   context.subscriptions.push(
     changes, status,
     vscode.window.registerTreeDataProvider('githubAccountSwitcher.accounts', provider),
     vscode.commands.registerCommand('githubAccountSwitcher.select', pickAccount),
     vscode.commands.registerCommand('githubAccountSwitcher.switch', selectAccount),
     vscode.commands.registerCommand('githubAccountSwitcher.add', addAccount),
+    vscode.commands.registerCommand('githubAccountSwitcher.remove', removeAccount),
     vscode.commands.registerCommand('githubAccountSwitcher.refresh', refresh),
     vscode.window.onDidChangeWindowState(event => { if (event.focused) void refresh(); }),
     { dispose: () => clearInterval(timer) }

@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
-const { addAccount, getAccounts, parseStatus, hasEnvironmentOverride, switchAccount } = require('../src/gh');
+const { addAccount, getAccounts, parseStatus, hasEnvironmentOverride, removeAccount, switchAccount } = require('../src/gh');
 
 test('parses only github.com account metadata and excludes credentials', () => {
   const accounts = parseStatus(JSON.stringify({
@@ -104,4 +104,12 @@ test('sends credential through stdin, not command line, and reports errors', asy
 test('rejects invalid account names without invoking gh', async () => {
   await assert.rejects(switchAccount('--help'), /invalid/);
   await assert.rejects(switchAccount('alice; echo secret'), /invalid/);
+});
+
+test('removes only the specified account on github.com and propagates CLI failures', async () => {
+  const calls = [];
+  await removeAccount('alice', async args => { calls.push(args); });
+  assert.deepEqual(calls, [['auth', 'logout', '--hostname', 'github.com', '--user', 'alice']]);
+  await assert.rejects(removeAccount('--help', async () => assert.fail('must not run gh')), /invalid/);
+  await assert.rejects(removeAccount('alice', async () => { throw new Error('logout failed'); }), /logout failed/);
 });
