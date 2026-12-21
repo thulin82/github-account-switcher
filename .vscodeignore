@@ -1,0 +1,10 @@
+src/**
+test/**
+dist-test/**
+.github/**
+.vscode/**
+*.ts
+tsconfig.json
+tsconfig.test.json
+eslint.config.js
+package-lock.json

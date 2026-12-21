@@ -5,7 +5,7 @@ A VS Code extension that shows the active **GitHub CLI** account in the status b
 ## Getting started
 
 1. Install a recent [GitHub CLI](https://cli.github.com/) with support for `gh auth switch` and `gh auth status --json hosts`. Ensure `gh` is on the PATH used by VS Code. The extension runs it in the background; no terminal commands are needed.
-2. Open this folder in VS Code and press **F5** to launch an Extension Development Host. The extension has no npm dependencies.
+2. Open this folder in VS Code and press **F5** to launch an Extension Development Host. The extension is implemented in TypeScript and has no runtime npm dependencies.
 3. Open **GitHub CLI Accounts** in the Activity Bar. Use **+** to add an account with VS Code's GitHub sign-in. Follow the VS Code and browser prompts, and choose the intended GitHub account in your browser.
 4. Click an inactive account to switch it. The status bar shows the active account and opens an account picker when clicked.
 5. To remove an account from GitHub CLI, use the trash icon on its row and confirm. Removing the active account may cause GitHub CLI to select another saved account.
@@ -26,7 +26,8 @@ The view refreshes on window focus, every minute, after sign-in, and on demand. 
 Install Node.js 26 and run `npm ci`, then run `npm run lint`, `npm test`,
 `npm run package`, and `npm run ratchet` for the checks used on pull requests.
 The package command creates a VSIX locally; it does not publish the extension.
-The ratchet compares changed JavaScript files with `origin/main`, which must be
+The test command compiles both source and test TypeScript before running the Node test suite.
+The ratchet compares changed source files with `origin/main`, which must be
 available locally with its history.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines, the

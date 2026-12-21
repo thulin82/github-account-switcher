@@ -1,6 +1,8 @@
-'use strict';
+import type { Account, Actions, Refresh } from './types';
 
-async function selectAccount(account, { vscode, gh, state, refresh }) {
+type AddAccount = (actions: Actions) => Promise<void>;
+
+export async function selectAccount(account: Account, { vscode, gh, state, refresh }: Actions): Promise<void> {
   if (state.switching) return;
   state.switching = true;
   try {
@@ -19,14 +21,14 @@ async function selectAccount(account, { vscode, gh, state, refresh }) {
     await refresh(true);
     verifySwitch(vscode, state, current);
   } catch (error) {
-    void vscode.window.showErrorMessage(error.message);
+    void vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error));
     await refresh();
   } finally {
     state.switching = false;
   }
 }
 
-function verifySwitch(vscode, state, current) {
+function verifySwitch(vscode: Actions['vscode'], state: Actions['state'], current: Account): void {
   if (state.error) {
     void vscode.window.showWarningMessage(`The switch command completed, but the account could not be verified: ${state.error}`);
     return;
@@ -37,12 +39,12 @@ function verifySwitch(vscode, state, current) {
   }
 }
 
-async function pickAccount({ vscode, gh, state, refresh }, addAccount) {
+export async function pickAccount({ vscode, gh, state, refresh }: Actions, addAccount: AddAccount): Promise<void> {
   if (!await refreshOrShowError(vscode, state, refresh)) return;
   const picks = state.accounts.map(account => ({
     label: account.login || 'Unknown account',
     description: [account.active ? 'Active' : '', account.state !== 'success' ? account.state : ''].filter(Boolean).join(' · '),
-    account
+    account: account as Account | undefined
   }));
   picks.push({ label: '$(add) Add account...', description: '', account: undefined });
   const selection = await vscode.window.showQuickPick(picks, { title: 'GitHub CLI accounts on github.com' });
@@ -51,11 +53,9 @@ async function pickAccount({ vscode, gh, state, refresh }, addAccount) {
   else await addAccount({ vscode, gh, state, refresh });
 }
 
-async function refreshOrShowError(vscode, state, refresh) {
+async function refreshOrShowError(vscode: Actions['vscode'], state: Actions['state'], refresh: Refresh): Promise<boolean> {
   await refresh();
   if (!state.error) return true;
   void vscode.window.showErrorMessage(state.error);
   return false;
 }
-
-module.exports = { pickAccount, selectAccount };

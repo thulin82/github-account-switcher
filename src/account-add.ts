@@ -1,6 +1,7 @@
-'use strict';
+import type * as vscodeType from 'vscode';
+import type { Actions, ExtensionState } from './types';
 
-async function addAccount({ vscode, gh, state, refresh }) {
+export async function addAccount({ vscode, gh, state, refresh }: Actions): Promise<void> {
   if (state.switching) return;
   state.switching = true;
   try {
@@ -25,13 +26,13 @@ async function addAccount({ vscode, gh, state, refresh }) {
     await refresh(true);
     reportAddedAccount(vscode, state, session);
   } catch (error) {
-    void vscode.window.showErrorMessage(`Could not add the account. ${error.message}`);
+    void vscode.window.showErrorMessage(`Could not add the account. ${error instanceof Error ? error.message : String(error)}`);
   } finally {
     state.switching = false;
   }
 }
 
-async function getSession(vscode) {
+async function getSession(vscode: Actions['vscode']): Promise<vscodeType.AuthenticationSession | undefined> {
   try {
     return await vscode.authentication.getSession('github', ['repo', 'read:org', 'gist'], { forceNewSession: true });
   } catch {
@@ -40,7 +41,7 @@ async function getSession(vscode) {
   }
 }
 
-function reportAddedAccount(vscode, state, session) {
+function reportAddedAccount(vscode: Actions['vscode'], state: ExtensionState, session: vscodeType.AuthenticationSession): void {
   if (state.error) {
     void vscode.window.showWarningMessage(`The account was saved, but could not be verified: ${state.error}`);
     return;
@@ -54,5 +55,3 @@ function reportAddedAccount(vscode, state, session) {
     void vscode.window.showInformationMessage(`Added ${account.login} to GitHub CLI.`);
   }
 }
-
-module.exports = { addAccount };

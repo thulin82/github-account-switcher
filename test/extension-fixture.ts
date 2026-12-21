@@ -1,8 +1,52 @@
-'use strict';
+import Module from 'node:module';
+import type { TestContext } from 'node:test';
+import type { Account, GhApi } from '../src/types';
 
-const Module = require('node:module');
+interface HarnessState {
+  accounts: Account[];
+  accepted: boolean;
+  added: string[];
+  messages: string[];
+  onRemoveConfirm?: () => void;
+  refreshes: number;
+  removeAccepted: boolean;
+  removeFailure: boolean;
+  removed: string[];
+  requests: unknown[][];
+  switched: string[];
+  tokenSource: string;
+}
 
-function createHarness(t) {
+interface Harness {
+  commands: Map<string, (...args: unknown[]) => unknown>;
+  getProvider: () => AccountProvider;
+  messages: string[];
+  state: HarnessState;
+  status: StatusBarMock;
+}
+
+interface StatusBarMock {
+  text?: string;
+  tooltip?: string;
+  show(): void;
+  dispose(): void;
+}
+
+interface AccountItem {
+  label: string;
+  account?: Account;
+  contextValue?: string;
+  description?: string;
+  iconPath?: unknown;
+  tooltip?: string;
+  command?: unknown;
+}
+
+interface AccountProvider {
+  getChildren(): AccountItem[];
+}
+
+export function createHarness(t: TestContext): Harness {
   const state = {
     accounts: [
       { login: 'alice', active: true, state: 'success', tokenSource: 'keyring' },
@@ -20,7 +64,7 @@ function createHarness(t) {
     switched: [],
     tokenSource: 'keyring'
   };
-  const commands = new Map();
+  const commands = new Map<string, (...args: unknown[]) => unknown>();
   const status = { show() {}, dispose() {} };
   const { vscode, getProvider } = createVscode(state, commands, status);
   const cleanup = installExtension(vscode, state);
@@ -28,13 +72,17 @@ function createHarness(t) {
   return { commands, getProvider, messages: state.messages, state, status };
 }
 
-function createVscode(state, commands, status) {
-  let provider;
+function createVscode(
+  state: HarnessState,
+  commands: Map<string, (...args: unknown[]) => unknown>,
+  status: StatusBarMock
+) {
+  let provider: AccountProvider;
   const disposable = { dispose() {} };
   const vscode = {
-    EventEmitter: class { constructor() { this.event = () => {}; } fire() {} dispose() {} },
-    ThemeIcon: class { constructor(id) { this.id = id; } },
-    TreeItem: class { constructor(label) { this.label = label; } },
+    EventEmitter: class { event: () => void = () => {}; fire() {} dispose() {} },
+    ThemeIcon: class { id: string; constructor(id: string) { this.id = id; } },
+    TreeItem: class { label: string; constructor(label: string) { this.label = label; } },
     StatusBarAlignment: { Left: 1 },
     authentication: {
       getSession: async (...args) => {
@@ -48,10 +96,15 @@ function createVscode(state, commands, status) {
   return { vscode, getProvider: () => provider };
 }
 
-function createWindow(state, status, disposable, setProvider) {
+function createWindow(
+  state: HarnessState,
+  status: StatusBarMock,
+  disposable: {dispose(): void},
+  setProvider: (provider: AccountProvider) => void
+) {
   return {
     createStatusBarItem: () => status,
-    registerTreeDataProvider(id, provider) { setProvider(provider); return disposable; },
+    registerTreeDataProvider(id: string, provider: AccountProvider) { setProvider(provider); return disposable; },
     onDidChangeWindowState: () => disposable,
     showErrorMessage: message => { state.messages.push(message); },
     showWarningMessage: async (message, options) => {
@@ -66,31 +119,43 @@ function createWindow(state, status, disposable, setProvider) {
   };
 }
 
-function installExtension(vscode, state) {
+function installExtension(vscode: object, state: HarnessState): () => void {
   const ghPath = require.resolve('../src/gh');
   const originalGh = require.cache[ghPath];
-  const actualGh = require('../src/gh');
+  const actualGh = require('../src/gh') as GhApi;
   require.cache[ghPath].exports = createGhMock(actualGh, state);
-  const originalLoad = Module._load;
-  Module._load = function(request, ...args) {
-    return request === 'vscode' ? vscode : originalLoad.call(this, request, ...args);
+  const loader = Module as unknown as {
+    _load(request: string, parent: unknown, isMain: boolean): unknown;
+  };
+  const originalLoad = loader._load;
+  loader._load = function(request: string, parent: unknown, isMain: boolean) {
+    return request === 'vscode' ? vscode : originalLoad.call(this, request, parent, isMain);
   };
   const extensionPath = require.resolve('../src/extension');
   delete require.cache[extensionPath];
-  const extension = require(extensionPath);
-  Module._load = originalLoad;
-  const context = { subscriptions: [] };
+  const extension = require(extensionPath) as {activate(context: {subscriptions: unknown[]}): void};
+  loader._load = originalLoad;
+  const context: {subscriptions: unknown[]} = { subscriptions: [] };
   extension.activate(context);
   return () => {
-    for (const subscription of context.subscriptions) subscription.dispose();
+    for (const subscription of context.subscriptions) {
+      disposeSubscription(subscription);
+    }
     delete require.cache[extensionPath];
     if (originalGh) require.cache[ghPath] = originalGh;
     else delete require.cache[ghPath];
-    Module._load = originalLoad;
+    loader._load = originalLoad;
   };
 }
 
-function createGhMock(actualGh, state) {
+function disposeSubscription(subscription: unknown): void {
+  if (!subscription) return;
+  if (typeof subscription !== 'object') return;
+  if (!('dispose' in subscription)) return;
+  (subscription as {dispose(): void}).dispose();
+}
+
+function createGhMock(actualGh: GhApi, state: HarnessState): GhApi {
   return {
     ...actualGh,
     getAccounts: async () => {
@@ -109,12 +174,12 @@ function createGhMock(actualGh, state) {
   };
 }
 
-function removeFromMock(state, login) {
+function removeFromMock(state: HarnessState, login: string): void {
   state.removed.push(login);
   if (state.removeFailure) throw new Error('logout failed');
-  const active = state.accounts.find(account => account.login === login).active;
+  const account = state.accounts.find(account => account.login === login);
+  if (!account) return;
+  const active = account.active;
   state.accounts = state.accounts.filter(account => account.login !== login);
   if (active && state.accounts.length) state.accounts[0].active = true;
 }
-
-module.exports = { createHarness };
